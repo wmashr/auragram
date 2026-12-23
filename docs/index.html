@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>auragram — The Privacy-First, Family-Safe Telegram for Android</title>
+  <meta name="description" content="AuraGram is the privacy-first, ad-free, family-safe Telegram client for Android. Built with Gemini AI safety screening, zero sponsors, and open-source transparency by wmashr." />
+  <link rel="icon" type="image/svg+xml" href="assets/auragram-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Bar (Exact Crisp Hairline Nav with Emerald Superscript Counts) -->
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="#top" class="brand">
+        <img src="assets/auragram-logo.svg" alt="AuraGram" class="brand-icon" />
+        <span class="brand-text">auragram</span>
+      </a>
+
+      <nav class="topnav" aria-label="Primary">
+        <a href="#showcase" class="nav-link">Shields <sup>7</sup></a>
+        <a href="#showcase" class="nav-link">Privacy <sup>12</sup></a>
+        <a href="#simulator" class="nav-link">AI Demo <sup>5</sup></a>
+        <a href="#compare" class="nav-link">Compare <sup>11</sup></a>
+        <a href="#faq" class="nav-link">FAQ</a>
+        <a href="https://github.com/wmashr/auragram" target="_blank" rel="noopener" class="nav-link">GitHub ↗</a>
+      </nav>
+
+      <a href="https://github.com/wmashr/auragram/releases" target="_blank" rel="noopener" class="cta-top" id="top-download-btn">
+        <span>Download</span>
+        <kbd>D</kbd>
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section: Asymmetric Editorial Headline + Hatched Technical Box -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-left">
+          <h1>
+            The privacy-first<br />
+            Telegram built for<br />
+            calm &amp; safe focus
+          </h1>
+          <p class="hero-desc">
+            An independent, open-source Android client engineered like Brave for messaging.
+            Block channel ads, hide proxy sponsors, and keep public groups kid-safe with
+            <a href="#showcase" class="accent-link">AI shields.</a>
+          </p>
+
+          <div class="powered-row">
+            <span class="powered-label">Built with:</span>
+            <div class="icon-chip-row">
+              <span class="icon-chip chip-green" title="GNU GPL v2+ Open Source">GPL</span>
+              <span class="icon-chip chip-cyan" title="Telegram MTProto Core">MT</span>
+              <span class="icon-chip chip-white" title="Gemini 2.5 Flash-Lite AI">AI</span>
+              <span class="icon-chip chip-dark" title="Android 6.0 to 16 (API 23–36)">API36</span>
+              <a href="https://github.com/wmashr" target="_blank" rel="noopener" class="icon-chip chip-plus" title="Maintained by @wmashr">@wmashr</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hatched Border Technical Download / Release Box -->
+        <aside class="hatched-box" aria-label="Download AuraGram">
+          <div class="hatched-inner">
+            <span class="rivet r-tl"></span>
+            <span class="rivet r-tr"></span>
+            <span class="rivet r-bl"></span>
+            <span class="rivet r-br"></span>
+
+            <h2>Get AuraGram on Android with zero tracking.</h2>
+            <p class="hatched-sub">
+              Signed standalone APK (<code>v13.4.6</code> • <code>arm64-v8a</code>).
+              Zero telemetry, zero ads, maintained by <a href="https://github.com/wmashr" target="_blank" rel="noopener">@wmashr</a>.
+            </p>
+
+            <div class="split-cta">
+              <div class="split-field" id="pkg-copy" title="Click to copy package ID">
+                org.auragram.messenger
+              </div>
+              <a href="https://github.com/wmashr/auragram/releases" target="_blank" rel="noopener" class="split-btn">
+                Get APK
+              </a>
+            </div>
+
+            <div class="hatched-meta">
+              <span>✓ 0 trackers</span>
+              <span>✓ GPLv2+ audited</span>
+              <span>✓ 43.2 MB</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Brave-Style Privacy Guarantee Strip -->
+    <section class="trust-strip">
+      <div class="wrap trust-grid">
+        <div class="trust-item">
+          <span class="trust-k">01 / PRIVACY BY DEFAULT</span>
+          <strong>1-on-1 DMs stay 100% private</strong>
+          <p>Personal chats with contacts &amp; family never touch external AI APIs. Zero analytics, zero crash telemetry, zero middleman servers.</p>
+        </div>
+        <div class="trust-item">
+          <span class="trust-k">02 / ZERO CLUTTER</span>
+          <strong>No ads, no proxy sponsors, no noise</strong>
+          <p>Automatically removes pinned Proxy Sponsor channels, channel ad cards, Stories bars, Similar Channels, and upsell clutter.</p>
+        </div>
+        <div class="trust-item">
+          <span class="trust-k">03 / FAMILY-SAFE GUARDRAILS</span>
+          <strong>1-Call AI Audit + 24h Server-Clock Trust</strong>
+          <p>Zero API waste while scrolling: unverified group media stays paused until you request Trust, triggering 1 Gemini check of the latest 10 messages followed by a 24h cooldown.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Segmented Switcher + 5-Column Hairline Filter Bar + 3-Column Framed Cards -->
+    <section id="showcase" class="showcase">
+      <div class="wrap">
+        <div class="controls-top">
+          <div class="segmented" role="tablist" aria-label="View mode">
+            <button class="seg-btn active" data-view="modules" role="tab" aria-selected="true">Modules</button>
+            <button class="seg-btn" data-view="privacy" role="tab" aria-selected="false">Privacy Specs</button>
+            <button class="seg-btn" data-view="build" role="tab" aria-selected="false">Build &amp; Verify</button>
+          </div>
+          <span class="controls-hint">Press <kbd>D</kbd> to download • Click filters below to inspect modules</span>
+        </div>
+
+        <!-- 5-Column Hairline Filter Bar (Inspired directly by reference) -->
+        <div class="filter-bar" id="filter-bar" role="group" aria-label="Filter AuraGram modules">
+          <button class="filter-cell active" data-filter="all">
+            <span>All Modules</span>
+            <span class="filter-count">6</span>
+          </button>
+          <button class="filter-cell" data-filter="safety">
+            <span>AI Safety Shield</span>
+            <span class="filter-count">2</span>
+          </button>
+          <button class="filter-cell" data-filter="privacy">
+            <span>Ad &amp; Tracker Block</span>
+            <span class="filter-count">2</span>
+          </button>
+          <button class="filter-cell" data-filter="ai">
+            <span>Gemini AI Tools</span>
+            <span class="filter-count">1</span>
+          </button>
+          <button class="filter-cell" data-filter="comfort">
+            <span>Speed &amp; Comfort</span>
+            <span class="filter-count">1</span>
+          </button>
+        </div>
+
+        <!-- VIEW 1: 3-Column Framed Showcase Grid -->
+        <div class="view-pane active" id="view-modules">
+          <div class="cards-grid" id="cards-grid">
+
+            <!-- Card 1 -->
+            <article class="frame-card" data-category="safety">
+              <div class="frame-badge">Zero Quota Waste</div>
+              <div class="frame-chrome">
+                <div class="dots"><i></i><i></i><i></i></div>
+                <div class="url-pill">auragram://ai-trust-audit</div>
+                <span class="ext-icon">↗</span>
+              </div>
+              <div class="frame-body visual-shield">
+                <div class="mini-header">
+                  <span class="mini-dot green"></span>
+                  <span>1 Gemini Call per Group (Latest 10 Msgs)</span>
+                </div>
+                <h3>Quota-Smart AI Trust Audit</h3>
+                <p>Unverified groups stay clean &amp; text-only (0 API calls while scrolling). Clicking Trust runs 1 Gemini audit on the latest 10 messages before starting the 24h cooldown.</p>
+                <div class="mini-feed">
+                  <div class="mini-msg safe">
+                    <span class="m-tag ok">10 MSGS VERIFIED • SAFE</span>
+                    <span>24h server-clock cooldown activated</span>
+                  </div>
+                  <div class="mini-msg blocked">
+                    <span class="m-tag blk">UNSAFE COMMUNITY</span>
+                    <span>Trust denied &amp; group restricted</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 2 -->
+            <article class="frame-card" data-category="privacy">
+              <div class="frame-badge">Ad-Free</div>
+              <div class="frame-chrome">
+                <div class="dots"><i></i><i></i><i></i></div>
+                <div class="url-pill">auragram://zero-clutter</div>
+                <span class="ext-icon">↗</span>
+              </div>
+              <div class="frame-body visual-brave">
+                <div class="mini-header">
+                  <span class="mini-dot green"></span>
+                  <span>Brave-Style Messaging Hygiene</span>
+                </div>
+                <h3>Zero Ads &amp; Zero Proxy Sponsors</h3>
+                <p>Suppresses pinned Proxy Sponsor channels, sponsored channel messages, Stories, Similar Channels, and upsell banners.</p>
+                <div class="stat-pills">
+                  <div><strong>0</strong><span>Channel Ads</span></div>
+                  <div><strong>0</strong><span>Proxy Sponsors</span></div>
+                  <div><strong>0</strong><span>Upsell Prompts</span></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 3 -->
+            <article class="frame-card" data-category="safety">
+              <div class="frame-badge">Pre-Join AI</div>
+              <div class="frame-chrome">
+                <div class="dots"><i></i><i></i><i></i></div>
+                <div class="url-pill">auragram://community-gate</div>
+                <span class="ext-icon">↗</span>
+              </div>
+              <div class="frame-body visual-gate">
+                <div class="mini-header">
+                  <span class="mini-dot cyan"></span>
+                  <span>Pre-Join + 24h Server Clock</span>
+                </div>
+                <h3>Smart Link Verification &amp; 24h Trust</h3>
+                <p>AI scans title, bio, and latest 12 messages before joining. Unverified videos stay paused until a 24h server-clock cooldown.</p>
+                <div class="mini-console">
+                  <code>&gt; inspect t.me/dev_notes (12 msgs)</code>
+                  <code class="ok-line">✓ verified safe • photos AI-screened</code>
+                  <code class="dim-line">⏳ trust video cooldown: 24h server UTC</code>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 4 -->
+            <article class="frame-card" data-category="ai">
+              <div class="frame-badge">BYO Key</div>
+              <div class="frame-chrome">
+                <div class="dots"><i></i><i></i><i></i></div>
+                <div class="url-pill">auragram://gemini-assistant</div>
+                <span class="ext-icon">↗</span>
+              </div>
+              <div class="frame-body visual-ai">
+                <div class="mini-header">
+                  <span class="mini-dot cyan"></span>
+                  <span>No Subscription Required</span>
+                </div>
+                <h3>AI Translate &amp; Voice Transcribe</h3>
+                <p>Tap any foreign message for instant Gemini translation, or tap any voice note to read an accurate text transcript silently.</p>
+                <div class="mini-bubbles">
+                  <div class="bubble">🎙️ Voice Note (0:24) → <strong>AI Transcribe</strong></div>
+                  <div class="bubble out">🌐 "Meet at 5 PM near the library."</div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 5 -->
+            <article class="frame-card" data-category="privacy">
+              <div class="frame-badge">Stealth</div>
+              <div class="frame-chrome">
+                <div class="dots"><i></i><i></i><i></i></div>
+                <div class="url-pill">auragram://privacy-controls</div>
+                <span class="ext-icon">↗</span>
+              </div>
+              <div class="frame-body visual-privacy">
+                <div class="mini-header">
+                  <span class="mini-dot green"></span>
+                  <span>Everyday OpSec &amp; Safety</span>
+                </div>
+                <h3>Stealth Privacy &amp; Tap Guards</h3>
+                <p>Hide your phone number in Settings, suppress typing/recording indicators, disable in-app browser, and confirm voice/sticker/call sends.</p>
+                <div class="toggle-preview">
+                  <span>Hide Phone Number</span><span class="sw on"></span>
+                  <span>Stealth Typing</span><span class="sw on"></span>
+                  <span>Confirm Calls &amp; Voice</span><span class="sw on"></span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 6 -->
+            <article class="frame-card" data-category="comfort">
+              <div class="frame-badge">8x Chunks</div>
+              <div class="frame-chrome">
+                <div class="dots"><i></i><i></i><i></i></div>
+                <div class="url-pill">auragram://speed-comfort</div>
+                <span class="ext-icon">↗</span>
+              </div>
+              <div class="frame-body visual-speed">
+                <div class="mini-header">
+                  <span class="mini-dot cyan"></span>
+                  <span>Power-User Quality of Life</span>
+                </div>
+                <h3>Faster Downloads &amp; Calm UI</h3>
+                <p>8-chunk parallel downloads, paused animated stickers/emoji, no camera preview in attach sheet, seconds in timestamps, ID/DC &amp; double-tap reply.</p>
+                <div class="mini-tags">
+                  <span>8 Parallel Chunks</span>
+                  <span>HH:mm:ss</span>
+                  <span>Double-Tap Reply</span>
+                  <span>User ID + DC</span>
+                  <span>System Font</span>
+                </div>
+              </div>
+            </article>
+
+          </div>
+        </div>
+
+        <!-- VIEW 2: Privacy Architecture Specs -->
+        <div class="view-pane" id="view-privacy">
+          <div class="spec-grid">
+            <div class="spec-card">
+              <h4>Zero Secret Leakage</h4>
+              <p>All API credentials (<code>TELEGRAM_API_ID</code>, <code>TELEGRAM_API_HASH</code>, <code>GEMINI_API_KEY</code>) and release keystores are git-ignored via <code>local.properties</code>. Public builds never contain hardcoded developer keys.</p>
+            </div>
+            <div class="spec-card">
+              <h4>Direct Device-to-API Traffic</h4>
+              <p>AuraGram connects directly to Telegram MTProto datacenters and (when configured) directly to Google's Gemini endpoint for unverified public media only. No AuraGram proxy or logging backend exists.</p>
+            </div>
+            <div class="spec-card">
+              <h4>Tamper-Resistant Server Clock</h4>
+              <p>24-hour Trusted Group cooldowns verify timestamps against Telegram's synced MTProto UTC clock (<code>ConnectionsManager.getCurrentTime()</code>), preventing local device-clock bypasses.</p>
+            </div>
+            <div class="spec-card">
+              <h4>Immediate Cache Erasure</h4>
+              <p>When Gemini AI flags an unverified public image as unsafe for a family-safe feed, AuraGram immediately deletes the temporary thumbnail file from device storage.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: Build & Verify Guide -->
+        <div class="view-pane" id="view-build">
+          <div class="code-card">
+            <div class="frame-chrome">
+              <div class="dots"><i></i><i></i><i></i></div>
+              <div class="url-pill">bash — build auragram from source (GPL v2+)</div>
+              <button class="copy-code-btn" id="copy-build-cmd">Copy</button>
+            </div>
+            <pre id="build-cmd"><code># 1. Clone AuraGram with submodules
+git clone --depth=1 --recursive --shallow-submodules https://github.com/wmashr/auragram.git
+cd auragram
+
+# 2. Add your own free Telegram + Gemini keys (git-ignored)
+cp local.properties.example local.properties
+
+# 3. Build the signed standalone release APK (JDK 17, SDK 36, NDK 27.2.12479018)
+./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Live Shield Simulator -->
+    <section id="simulator" class="section-band">
+      <div class="wrap">
+        <div class="band-head">
+          <span class="kicker">INTERACTIVE DEMO</span>
+          <h2>Test AuraGram Shield in real time</h2>
+          <p>Select any everyday messaging scenario to inspect exactly how AuraGram responds.</p>
+        </div>
+
+        <div class="sim-grid">
+          <div class="sim-list" role="tablist">
+            <button class="sim-item active" data-sim="dm">
+              <span class="sim-code">01</span>
+              <div>
+                <strong>Personal 1-on-1 DM</strong>
+                <span>Direct chat with family or friends</span>
+              </div>
+            </button>
+            <button class="sim-item" data-sim="safe-photo">
+              <span class="sim-code">02</span>
+              <div>
+                <strong>Safe Public Channel Image</strong>
+                <span>News graphic, chart, or study notes</span>
+              </div>
+            </button>
+            <button class="sim-item" data-sim="filtered-photo">
+              <span class="sim-code">03</span>
+              <div>
+                <strong>Unsafe Public Group Media</strong>
+                <span>Non-family-safe image in unverified group</span>
+              </div>
+            </button>
+            <button class="sim-item" data-sim="join-check">
+              <span class="sim-code">04</span>
+              <div>
+                <strong>Tapping a Community Invite</strong>
+                <span>t.me/username or t.me/+hash link</span>
+              </div>
+            </button>
+            <button class="sim-item" data-sim="trust-24h">
+              <span class="sim-code">05</span>
+              <div>
+                <strong>Trusting a Work / Class Group</strong>
+                <span>Unlocking full video playback</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="sim-console" id="sim-console" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Matrix -->
+    <section id="compare" class="section-band border-top">
+      <div class="wrap">
+        <div class="band-head">
+          <span class="kicker">COMPARISON</span>
+          <h2>Official Telegram vs. AuraGram</h2>
+          <p>All core Telegram speed and encryption, upgraded with strict client-side privacy and family safety.</p>
+        </div>
+
+        <div class="matrix-wrap">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>Official Telegram</th>
+                <th class="hl">AuraGram</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1-Call AI Group Safety Audit (Latest 10 Msgs)</td>
+                <td class="no">—</td>
+                <td class="hl">✓ Gemini 2.5 Flash-Lite</td>
+              </tr>
+              <tr>
+                <td>Pre-Join Group &amp; Channel Verification</td>
+                <td class="no">—</td>
+                <td class="hl">✓ Automatic</td>
+              </tr>
+              <tr>
+                <td>24-Hour Server-Clock Trust Cooldown</td>
+                <td class="no">—</td>
+                <td class="hl">✓ Tamper-Resistant</td>
+              </tr>
+              <tr>
+                <td>Hide Proxy Sponsor &amp; Channel Ads</td>
+                <td class="no">Paid Only</td>
+                <td class="hl">✓ Always Clean</td>
+              </tr>
+              <tr>
+                <td>AI Message Translation &amp; Voice Transcription</td>
+                <td class="no">Paid Only</td>
+                <td class="hl">✓ Included (BYO Key)</td>
+              </tr>
+              <tr>
+                <td>Hide Phone Number &amp; Typing Indicator</td>
+                <td class="no">Partial</td>
+                <td class="hl">✓ Built-In Toggles</td>
+              </tr>
+              <tr>
+                <td>Confirm Before Voice, Sticker &amp; Calls</td>
+                <td class="no">—</td>
+                <td class="hl">✓ Protected</td>
+              </tr>
+              <tr>
+                <td>8-Chunk Download Boost, Seconds, ID/DC &amp; System Font</td>
+                <td class="no">—</td>
+                <td class="hl">✓ All Included</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section-band border-top">
+      <div class="wrap faq-wrap">
+        <div class="band-head">
+          <span class="kicker">FAQ</span>
+          <h2>Common questions</h2>
+        </div>
+
+        <div class="faq-grid">
+          <details class="faq-card" open>
+            <summary>Are my personal 1-on-1 chats ever scanned by AI?</summary>
+            <p>Never. Personal 1-on-1 direct messages and your Trusted Groups completely bypass Gemini AI image screening. Only compact thumbnails from unverified public groups/channels—or messages where you explicitly tap AI Translate / AI Transcribe—are sent directly to Google's Gemini API using your own key.</p>
+          </details>
+          <details class="faq-card">
+            <summary>Is AuraGram open source and verifiable?</summary>
+            <p>Yes. AuraGram is released under GNU GPL v2+ at <a href="https://github.com/wmashr/auragram" target="_blank" rel="noopener">github.com/wmashr/auragram</a>. Zero developer keys or trackers exist in the source code—you can inspect every hook and compile the APK yourself.</p>
+          </details>
+          <details class="faq-card">
+            <summary>How do I set up my own free Gemini API key?</summary>
+            <p>Generate a free API key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and paste it inside <strong>Settings → AuraGram Shield → Gemini AI API Key</strong>, or place it in <code>local.properties</code> before building.</p>
+          </details>
+          <details class="faq-card">
+            <summary>How does first-time sign-in work on custom Telegram clients?</summary>
+            <p>Telegram delivers login verification codes first to an already logged-in Telegram session. Keep your existing Telegram app or Telegram Desktop open while signing into AuraGram for the first time.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-left">
+        <img src="assets/auragram-logo.svg" alt="AuraGram" width="28" height="28" />
+        <span class="brand-text">auragram</span>
+        <span class="sep">/</span>
+        <span class="foot-note">Privacy-first, family-safe Telegram client for Android.</span>
+      </div>
+      <div class="footer-right">
+        <span>Maintained by <a href="https://github.com/wmashr" target="_blank" rel="noopener">@wmashr</a></span>
+        <span class="sep">•</span>
+        <a href="https://github.com/wmashr/auragram" target="_blank" rel="noopener">Source (GPLv2+)</a>
+        <span class="sep">•</span>
+        <span class="foot-dim">Independent unofficial client. Not affiliated with Telegram FZ-LLC.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

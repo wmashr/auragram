@@ -1,0 +1,17 @@
+# Copy this file to local.properties (git-ignored) and fill in your own keys.
+sdk.dir=/path/to/Android/Sdk
+
+# Obtain your own free Telegram API credentials at https://my.telegram.org
+TELEGRAM_API_ID=12345678
+TELEGRAM_API_HASH=your_telegram_api_hash_here
+
+# Optional: Obtain a free Gemini API key at https://aistudio.google.com/apikey
+# Enables AuraGram AI Safety Shield, AI Translate, and AI Voice Transcription.
+# Users can also add or update their key inside the app (Settings -> AuraGram Shield).
+GEMINI_API_KEY=
+
+# Optional: Your personal release signing keystore (falls back to debug keystore if omitted)
+# KEYSTORE_FILE=../TMessagesProj/config/your_release.keystore
+# KEYSTORE_PASSWORD=your_store_password
+# KEY_ALIAS=your_key_alias
+# KEY_PASSWORD=your_key_password
