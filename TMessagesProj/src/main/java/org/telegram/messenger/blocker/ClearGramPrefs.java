@@ -32,11 +32,14 @@ public final class ClearGramPrefs {
     public static final String KEY_FOLDER_ICONS_ONLY = "folder_icons_only";
     public static final String KEY_ENABLE_HIDDEN_VAULT = "enable_hidden_vault";
     public static final String KEY_UNLIMITED_PINS = "unlimited_local_pins";
+    public static final String KEY_SHOW_FOLDER_TAGS = "show_folder_tags";
 
     private static final String KEY_VAULT_PREFIX = "vault_";
     private static final String KEY_VAULT_TITLE_PREFIX = "vault_title_";
     private static final String KEY_VAULT_SECRET_HASH = "vault_secret_sha256";
     private static final String KEY_LOCAL_PIN_PREFIX = "lpin_";
+    private static final String KEY_LOCAL_FOLDER_COLOR_PREFIX = "lfcolor_";
+    private static final String KEY_LOCAL_FOLDER_ORDER_PREFIX = "lforder_";
 
     private ClearGramPrefs() {}
 
@@ -304,5 +307,86 @@ public final class ClearGramPrefs {
         if (p == null) return false;
         String stored = p.getString(KEY_VAULT_SECRET_HASH, "");
         return !stored.isEmpty() && stored.equals(sha256(input));
+    }
+
+    // --- Local Folder Tags, Folder Colors & Movable "All Chats" Tab Order ---
+
+    public static boolean showFolderTags() {
+        return getBool(KEY_SHOW_FOLDER_TAGS, true);
+    }
+
+    public static void setShowFolderTags(boolean enabled) {
+        SharedPreferences p = getPrefs();
+        if (p != null) {
+            p.edit().putBoolean(KEY_SHOW_FOLDER_TAGS, enabled).apply();
+        }
+    }
+
+    public static void setLocalFolderColor(int account, int filterId, int color) {
+        SharedPreferences p = getPrefs();
+        if (p == null || filterId <= 0) return;
+        p.edit().putInt(KEY_LOCAL_FOLDER_COLOR_PREFIX + account + "_" + filterId, color).apply();
+    }
+
+    public static int getEffectiveFolderColor(int account, int filterId, int serverColor) {
+        if (filterId <= 0) return -1;
+        SharedPreferences p = getPrefs();
+        String key = KEY_LOCAL_FOLDER_COLOR_PREFIX + account + "_" + filterId;
+        if (p != null && p.contains(key)) {
+            return p.getInt(key, -1);
+        }
+        if (serverColor >= 0) {
+            return serverColor;
+        }
+        // Auto-assign a crisp vibrant tag color when user hasn't explicitly cleared it
+        return Math.abs(filterId) % 7;
+    }
+
+    public static void saveLocalFolderOrder(int account, java.util.ArrayList<org.telegram.messenger.MessagesController.DialogFilter> filters) {
+        SharedPreferences p = getPrefs();
+        if (p == null || filters == null || filters.isEmpty()) return;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < filters.size(); i++) {
+            org.telegram.messenger.MessagesController.DialogFilter f = filters.get(i);
+            if (f == null) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(f.isDefault() ? 0 : f.id);
+        }
+        p.edit().putString(KEY_LOCAL_FOLDER_ORDER_PREFIX + account, sb.toString()).apply();
+    }
+
+    public static void applyLocalFolderColorsAndOrder(int account, java.util.ArrayList<org.telegram.messenger.MessagesController.DialogFilter> filters) {
+        if (filters == null || filters.isEmpty()) return;
+        for (int i = 0; i < filters.size(); i++) {
+            org.telegram.messenger.MessagesController.DialogFilter f = filters.get(i);
+            if (f != null && !f.isDefault()) {
+                f.color = getEffectiveFolderColor(account, f.id, f.color);
+            }
+        }
+        SharedPreferences p = getPrefs();
+        if (p == null) return;
+        String raw = p.getString(KEY_LOCAL_FOLDER_ORDER_PREFIX + account, "");
+        if (raw == null || raw.isEmpty()) return;
+        String[] parts = raw.split(",");
+        java.util.HashMap<Integer, Integer> posMap = new java.util.HashMap<>();
+        for (int i = 0; i < parts.length; i++) {
+            try {
+                posMap.put(Integer.parseInt(parts[i].trim()), i);
+            } catch (NumberFormatException ignore) {}
+        }
+        if (posMap.isEmpty()) return;
+        java.util.Collections.sort(filters, (a, b) -> {
+            int idA = a.isDefault() ? 0 : a.id;
+            int idB = b.isDefault() ? 0 : b.id;
+            Integer posA = posMap.get(idA);
+            Integer posB = posMap.get(idB);
+            if (posA != null && posB != null) return Integer.compare(posA, posB);
+            if (posA != null) return -1;
+            if (posB != null) return 1;
+            return Integer.compare(a.order, b.order);
+        });
+        for (int i = 0; i < filters.size(); i++) {
+            filters.get(i).order = i;
+        }
     }
 }

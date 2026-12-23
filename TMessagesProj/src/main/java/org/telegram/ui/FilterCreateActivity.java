@@ -212,7 +212,7 @@ public class FilterCreateActivity extends BaseFragment {
         newFilterAnimations = !filter.title_noanimate;
         AnimatedEmojiDrawable.toggleAnimations(currentAccount, newFilterAnimations);
         newFilterFlags = filter.flags;
-        newFilterColor = filter.color;
+        newFilterColor = org.telegram.messenger.blocker.ClearGramPrefs.getEffectiveFolderColor(currentAccount, filter.id, filter.color);
         newAlwaysShow = new ArrayList<>(filter.alwaysShow);
         if (alwaysShow != null) {
             newAlwaysShow.addAll(alwaysShow);
@@ -361,7 +361,7 @@ public class FilterCreateActivity extends BaseFragment {
             items.add(ItemInner.asShadow(LocaleController.getString(R.string.FilterExcludeInfo)));
         }
 
-        if (getMessagesController().folderTags || !getUserConfig().isPremium()) {
+        if (org.telegram.messenger.blocker.ClearGramPrefs.showFolderTags() || getMessagesController().folderTags || !getUserConfig().isPremium()) {
             items.add(new ItemInner(VIEW_TYPE_HEADER_COLOR_PREVIEW, false));
             items.add(new ItemInner(VIEW_TYPE_COLOR, false));
             items.add(ItemInner.asShadow(LocaleController.getString(R.string.FolderTagColorInfo)));
@@ -1154,7 +1154,9 @@ public class FilterCreateActivity extends BaseFragment {
         req.filter.title.text = newFilterName;
         req.filter.title.entities = newFilterNameEntities;
         req.filter.title_noanimate = newFilterNoanimate;
-        if (newFilterColor < 0) {
+        org.telegram.messenger.blocker.ClearGramPrefs.setLocalFolderColor(fragment.getCurrentAccount(), filter.id, newFilterColor);
+        filter.color = newFilterColor;
+        if (newFilterColor < 0 || !fragment.getUserConfig().isPremium()) {
             req.filter.flags &=~ 134217728;
             req.filter.color = 0;
         } else {
@@ -1693,22 +1695,18 @@ public class FilterCreateActivity extends BaseFragment {
                 case VIEW_TYPE_HEADER_COLOR_PREVIEW: {
                     folderTagsHeader = (HeaderCellColorPreview) holder.itemView;
                     folderTagsHeader.setPreviewText(AnimatedEmojiSpan.cloneSpans(newFilterName, -1, folderTagsHeader.getPreviewTextPaint().getFontMetricsInt(), .5f), false);
-                    folderTagsHeader.setPreviewColor(!getUserConfig().isPremium() ? -1 : newFilterColor, false);
+                    folderTagsHeader.setPreviewColor(newFilterColor, false);
                     folderTagsHeader.setText(LocaleController.getString(R.string.FolderTagColor));
                     break;
                 }
                 case VIEW_TYPE_COLOR: {
                     PeerColorActivity.PeerColorGrid cell = (PeerColorActivity.PeerColorGrid) holder.itemView;
-                    cell.setCloseAsLock(!getUserConfig().isPremium());
-                    cell.setSelected(!getUserConfig().isPremium() ? -1 : newFilterColor, false);
+                    cell.setCloseAsLock(false);
+                    cell.setSelected(newFilterColor, false);
                     cell.setOnColorClick(color -> {
-                        if (!getUserConfig().isPremium()) {
-                            showDialog(new PremiumFeatureBottomSheet(FilterCreateActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_FOLDER_TAGS, true));
-                            return;
-                        }
                         cell.setSelected(newFilterColor = color, true);
                         if (folderTagsHeader != null) {
-                            folderTagsHeader.setPreviewColor(!getUserConfig().isPremium() ? -1 : newFilterColor, true);
+                            folderTagsHeader.setPreviewColor(newFilterColor, true);
                         }
                         checkDoneButton(true);
                     });

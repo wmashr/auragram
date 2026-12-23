@@ -691,15 +691,6 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
         if (!premium) {
-            if (!dialogFilters.get(0).isDefault()) {
-                for (int i = 1; i < dialogFilters.size(); i++) {
-                    if (dialogFilters.get(i).isDefault()) {
-                        DialogFilter defaultFilter = dialogFilters.remove(i);
-                        dialogFilters.add(0, defaultFilter);
-                        break;
-                    }
-                }
-            }
             lockFiltersInternal();
         } else {
             for (int i = 0; i < dialogFilters.size(); i++) {
@@ -1685,7 +1676,7 @@ public class MessagesController extends BaseController implements NotificationCe
         transcribeAudioTrialCooldownUntil = mainPreferences.getInt("transcribeAudioTrialCooldownUntil", 0);
         storyQualityFull = mainPreferences.getBoolean("storyQualityFull", true);
         savedViewAsChats = mainPreferences.getBoolean("savedViewAsChats", false);
-        folderTags = mainPreferences.getBoolean("folderTags", false);
+        folderTags = mainPreferences.getBoolean("folderTags", true) || org.telegram.messenger.blocker.ClearGramPrefs.showFolderTags();
         webAppAllowedProtocols = mainPreferences.getStringSet("webAppAllowedProtocols", new HashSet<>(Arrays.asList("http", "https")));
         ignoreRestrictionReasons = mainPreferences.getStringSet("ignoreRestrictionReasons", new HashSet<>(Arrays.asList()));
         starrefStartParamPrefixes = mainPreferences.getStringSet("starrefStartParamPrefixes", new HashSet<>(Arrays.asList("_tgr_")));
@@ -2097,6 +2088,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                         return 0;
                     });
+                    org.telegram.messenger.blocker.ClearGramPrefs.applyLocalFolderColorsAndOrder(currentAccount, dialogFilters);
                     putUsers(users, true);
                     putChats(chats, true);
                     dialogFiltersLoaded = true;
@@ -2317,8 +2309,9 @@ public class MessagesController extends BaseController implements NotificationCe
                 });
             } else if (response instanceof TLRPC.TL_messages_dialogFilters) {
                 TLRPC.TL_messages_dialogFilters res = (TLRPC.TL_messages_dialogFilters) response;
-                if (folderTags != res.tags_enabled) {
-                    setFolderTags(res.tags_enabled);
+                boolean effectiveTags = getUserConfig().isPremium() ? res.tags_enabled : org.telegram.messenger.blocker.ClearGramPrefs.showFolderTags();
+                if (folderTags != effectiveTags) {
+                    setFolderTags(effectiveTags);
                     AndroidUtilities.runOnUIThread(() -> {
                         getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
                     });

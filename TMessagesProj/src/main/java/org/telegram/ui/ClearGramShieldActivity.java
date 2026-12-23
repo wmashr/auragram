@@ -50,6 +50,7 @@ public class ClearGramShieldActivity extends BaseFragment {
     private static final int ID_PREF_HIDDEN_VAULT = 117;
     private static final int ID_PREF_UNLIMITED_PINS = 118;
     private static final int ID_PREF_VAULT_SECRET_CODE = 119;
+    private static final int ID_PREF_SHOW_FOLDER_TAGS = 120;
 
     private static final int ID_ABOUT_DEV = 301;
     private static final int ID_ABOUT_SITE = 302;
@@ -131,6 +132,7 @@ public class ClearGramShieldActivity extends BaseFragment {
         items.add(UItem.asShadow("Tap any message for AI Translate (Gemini), any voice note for AI Transcribe (Gemini), or the 3-dot chat menu for Jump to First Message."));
 
         items.add(UItem.asHeader("Extended Tabs, Folders, Vault & Pins"));
+        items.add(UItem.asCheck(ID_PREF_SHOW_FOLDER_TAGS, "Show Colored Folder Tags in Chat List").setChecked(ClearGramPrefs.showFolderTags()));
         items.add(UItem.asCheck(ID_PREF_HIDE_ALL_CHATS, "Hide 'All Chats' Folder Tab").setChecked(ClearGramPrefs.hideAllChatsTab()));
         items.add(UItem.asCheck(ID_PREF_BOTTOM_TABS, "Move Folder Bar to Bottom (Restart App)").setChecked(ClearGramPrefs.bottomFolderTabs()));
         items.add(UItem.asCheck(ID_PREF_FOLDER_ICONS, "Use Folder Icons Instead of Text").setChecked(ClearGramPrefs.folderIconsOnly()));
@@ -349,6 +351,15 @@ public class ClearGramShieldActivity extends BaseFragment {
             case ID_PREF_GEMINI_KEY:
                 showGeminiKeyDialog();
                 return;
+            case ID_PREF_SHOW_FOLDER_TAGS: {
+                boolean next = !ClearGramPrefs.showFolderTags();
+                ClearGramPrefs.setShowFolderTags(next);
+                getMessagesController().setFolderTags(next);
+                getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
+                getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload, true);
+                listView.adapter.update(true);
+                return;
+            }
             case ID_PREF_HIDE_ALL_CHATS:
                 ClearGramPrefs.toggle(ClearGramPrefs.KEY_HIDE_ALL_CHATS_TAB, false);
                 getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);

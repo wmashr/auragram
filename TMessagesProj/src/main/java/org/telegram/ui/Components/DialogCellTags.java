@@ -23,6 +23,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.blocker.ClearGramPrefs;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.DialogsActivity;
 
@@ -73,7 +74,8 @@ public class DialogCellTags {
         public static Tag fromFilter(View view, int currentAccount, MessagesController.DialogFilter filter) {
             Tag tag = new Tag();
             tag.filterId = filter.id;
-            tag.colorId = filter.color;
+            int effectiveColor = ClearGramPrefs.getEffectiveFolderColor(currentAccount, filter.id, filter.color);
+            tag.colorId = effectiveColor;
 
             CharSequence text = new SpannableStringBuilder((filter.name == null ? "" : filter.name).toUpperCase());
             tag.text = new Text(text, 10, AndroidUtilities.bold()).supportAnimatedEmojis(view);
@@ -84,7 +86,7 @@ public class DialogCellTags {
             tag.width = dp(2 * padDp) + (int) tag.text.getCurrentWidth();
             tag.textHeight = (int) tag.text.getHeight();
 
-            tag.colorKey = Theme.keys_avatar_nameInMessage[filter.color % Theme.keys_avatar_nameInMessage.length];
+            tag.colorKey = Theme.keys_avatar_nameInMessage[Math.abs(effectiveColor) % Theme.keys_avatar_nameInMessage.length];
             tag.hasColorKey = true;
             tag.color = Theme.getColor(tag.colorKey);
 
@@ -107,7 +109,7 @@ public class DialogCellTags {
         final AccountInstance account = AccountInstance.getInstance(currentAccount);
         final MessagesController controller = MessagesController.getInstance(currentAccount);
 
-        if (!(controller.folderTags && account.getUserConfig().isPremium())) {
+        if (!ClearGramPrefs.showFolderTags() && !(controller.folderTags && account.getUserConfig().isPremium())) {
             final boolean wasEmpty = tags.isEmpty();
             tags.clear();
             return !wasEmpty;
@@ -128,8 +130,12 @@ public class DialogCellTags {
         ) {
             for (int i = 0; i < allFilters.size(); ++i) {
                 MessagesController.DialogFilter filter = allFilters.get(i);
-                if (filter == null || filter == currentFilter || filter.color < 0)
+                if (filter == null || filter == currentFilter || filter.isDefault())
                     continue;
+                int effColor = ClearGramPrefs.getEffectiveFolderColor(currentAccount, filter.id, filter.color);
+                if (effColor < 0)
+                    continue;
+                filter.color = effColor;
                 if (filter.includesDialog(account, dialogId)) {
                     filters.add(filter);
                 }

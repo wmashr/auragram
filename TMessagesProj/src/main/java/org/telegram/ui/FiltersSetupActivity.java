@@ -452,8 +452,9 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             int newId = currentFilter == null ? -1 : currentFilter.id;
             boolean animated = oldId != newId;
 
-            final int color = getMessagesController().folderTags ? filter.color : -1;
-            if (color >= 0 && filter.color != lastAppliedColor) {
+            final boolean tagsOn = org.telegram.messenger.blocker.ClearGramPrefs.showFolderTags() || getMessagesController().folderTags;
+            final int color = (tagsOn && !filter.isDefault()) ? org.telegram.messenger.blocker.ClearGramPrefs.getEffectiveFolderColor(currentAccount, filter.id, filter.color) : -1;
+            if (color >= 0 && color != lastAppliedColor) {
                 ThemeBind.fillBackground(colorImageView, Theme.createCircleDrawable(dp(22), getThemedColor(Theme.keys_avatar_nameInMessage[(lastAppliedColor = color) % Theme.keys_avatar_nameInMessage.length])), ThemeBind.of(Theme.keys_avatar_nameInMessage[(lastAppliedColor = color) % Theme.keys_avatar_nameInMessage.length]), FiltersSetupActivity.this.getResourceProvider());
             }
             if (color != lastColor) {
@@ -687,9 +688,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         folderTagsPosition = items.size();
         showTagsRow = items.size();
         items.add(ItemInner.asCheck(LocaleController.getString(R.string.FolderShowTags)));
-        items.add(ItemInner.asShadow(!getUserConfig().isPremium() ? AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.FolderShowTagsInfoPremium), Theme.key_windowBackgroundWhiteBlueHeader, AndroidUtilities.REPLACING_TAG_TYPE_LINKBOLD, () -> {
-            presentFragment(new PremiumPreviewFragment("settings"));
-        }) : LocaleController.getString(R.string.FolderShowTagsInfo)));
+        items.add(ItemInner.asShadow(LocaleController.getString(R.string.FolderShowTagsInfo)));
 
         if (adapter != null) {
             if (animated) {
@@ -716,10 +715,11 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             return;
         }
         orderChanged = false;
+        ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
+        org.telegram.messenger.blocker.ClearGramPrefs.saveLocalFolderOrder(currentAccount, filters);
         getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
         getMessagesStorage().saveDialogFiltersOrder();
         TLRPC.TL_messages_updateDialogFiltersOrder req = new TLRPC.TL_messages_updateDialogFiltersOrder();
-        ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
         for (int a = 0, N = filters.size(); a < N; a++) {
             MessagesController.DialogFilter filter = filters.get(a);
             req.order.add(filter.id);
@@ -797,22 +797,24 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 return;
             }
             if (item.viewType == VIEW_TYPE_CHECK) {
-                if (!getUserConfig().isPremium()) {
-                    showDialog(new PremiumFeatureBottomSheet(this, PremiumPreviewFragment.PREMIUM_FEATURE_FOLDER_TAGS, true));
-                    return;
+                boolean next = !org.telegram.messenger.blocker.ClearGramPrefs.showFolderTags();
+                org.telegram.messenger.blocker.ClearGramPrefs.setShowFolderTags(next);
+                getMessagesController().setFolderTags(next);
+                if (getUserConfig().isPremium()) {
+                    TLRPC.TL_messages_toggleDialogFilterTags req = new TLRPC.TL_messages_toggleDialogFilterTags();
+                    req.enabled = next;
+                    getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+                        if (req.enabled && !loadedColors) {
+                            loadingFiltersForColors = true;
+                            loadedColors = true;
+                            saveFiltersOrder(() -> getMessagesController().loadRemoteFilters(true));
+                        }
+                    }));
                 }
-                TLRPC.TL_messages_toggleDialogFilterTags req = new TLRPC.TL_messages_toggleDialogFilterTags();
-                req.enabled = !getMessagesController().folderTags;
-                getMessagesController().setFolderTags(req.enabled);
-                getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-                    if (req.enabled && !loadedColors) {
-                        loadingFiltersForColors = true;
-                        loadedColors = true;
-                        saveFiltersOrder(() -> getMessagesController().loadRemoteFilters(true));
-                    }
-                }));
-                ((TextCheckCell) view).setChecked(getMessagesController().folderTags);
+                ((TextCheckCell) view).setChecked(next);
                 adapter.notifyItemRangeChanged(filtersSectionStart, filtersSectionEnd - filtersSectionStart);
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
             } else if (item.viewType == VIEW_TYPE_FILTER) {
                 MessagesController.DialogFilter filter = item.filter;
                 if (filter == null || filter.isDefault()) {
@@ -1199,8 +1201,8 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 }
                 case VIEW_TYPE_CHECK: {
                     TextCheckCell cell = (TextCheckCell) holder.itemView;
-                    cell.setTextAndCheck(item.text, getMessagesController().folderTags, divider);
-                    cell.setCheckBoxIcon(!getUserConfig().isPremium() ? R.drawable.permission_locked : 0);
+                    cell.setTextAndCheck(item.text, org.telegram.messenger.blocker.ClearGramPrefs.showFolderTags(), divider);
+                    cell.setCheckBoxIcon(0);
                     break;
                 }
                 case VIEW_TYPE_FILTER_SUGGESTION: {
@@ -1296,18 +1298,8 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         };
 
         private void resetDefaultPosition() {
-            if (UserConfig.getInstance(UserConfig.selectedAccount).isPremium()) {
-                return;
-            }
-            ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
-            for (int i = 0; i < filters.size(); ++i) {
-                if (filters.get(i).isDefault() && i != 0) {
-                    adapter.moveElementToStart(i);
-                    listView.scrollToPosition(0);
-                    onDefaultTabMoved();
-                    break;
-                }
-            }
+            // AuraGram: allow moving the "All Chats" tab freely to any position.
+            return;
         }
 
         @Override
