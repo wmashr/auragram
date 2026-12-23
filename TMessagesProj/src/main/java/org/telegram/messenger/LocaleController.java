@@ -1477,6 +1477,9 @@ public class LocaleController {
         if (value == null) {
             return "LOC_ERR:" + key;
         }
+        if (value.contains("Telegram") && !value.contains("telegram.org") && !value.contains("t.me")) {
+            return value.replace("Telegram", "AuraGram");
+        }
         return value;
     }
 

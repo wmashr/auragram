@@ -44,6 +44,12 @@ public class ClearGramShieldActivity extends BaseFragment {
     private static final int ID_PREF_DOUBLE_TAP_REPLY = 111;
     private static final int ID_PREF_SYSTEM_FONT = 112;
     private static final int ID_PREF_GEMINI_KEY = 113;
+    private static final int ID_PREF_HIDE_ALL_CHATS = 114;
+    private static final int ID_PREF_BOTTOM_TABS = 115;
+    private static final int ID_PREF_FOLDER_ICONS = 116;
+    private static final int ID_PREF_HIDDEN_VAULT = 117;
+    private static final int ID_PREF_UNLIMITED_PINS = 118;
+    private static final int ID_PREF_VAULT_SECRET_CODE = 119;
 
     private static final int ID_ABOUT_DEV = 301;
     private static final int ID_ABOUT_SITE = 302;
@@ -52,11 +58,13 @@ public class ClearGramShieldActivity extends BaseFragment {
     private static final int ID_PENDING_BASE = 1000;
     private static final int ID_WHITELIST_BASE = 2000;
     private static final int ID_BLOCKED_BASE = 3000;
+    private static final int ID_VAULT_BASE = 4000;
 
     private UniversalRecyclerView listView;
     private List<ClearGramBlocker.WhitelistEntry> pendingEntries = new ArrayList<>();
     private List<ClearGramBlocker.WhitelistEntry> whitelistedEntries = new ArrayList<>();
     private List<ClearGramBlocker.WhitelistEntry> blockedEntries = new ArrayList<>();
+    private List<ClearGramBlocker.WhitelistEntry> vaultEntries = new ArrayList<>();
 
     @Override
     public View createView(Context context) {
@@ -94,6 +102,7 @@ public class ClearGramShieldActivity extends BaseFragment {
         pendingEntries = ClearGramBlocker.getPendingEntries(currentAccount);
         whitelistedEntries = ClearGramBlocker.getWhitelistedEntries(currentAccount);
         blockedEntries = ClearGramBlocker.getAiBlockedEntries(currentAccount);
+        vaultEntries = ClearGramPrefs.getVaultedEntries(currentAccount);
 
         items.add(UItem.asHeader("AuraGram Family & Focus Shield (Active)"));
         items.add(UItem.asButton(1, "Global Discovery Search", "Protected"));
@@ -120,6 +129,24 @@ public class ClearGramShieldActivity extends BaseFragment {
         items.add(UItem.asCheck(ID_PREF_SYSTEM_FONT, "Use Android System Font (Restart App)").setChecked(ClearGramPrefs.useSystemFont()));
         items.add(UItem.asButton(ID_PREF_GEMINI_KEY, "Gemini AI API Key", ClearGramAiScanner.hasGeminiKey() ? "Configured" : "Not Set"));
         items.add(UItem.asShadow("Tap any message for AI Translate (Gemini), any voice note for AI Transcribe (Gemini), or the 3-dot chat menu for Jump to First Message."));
+
+        items.add(UItem.asHeader("Extended Tabs, Folders, Vault & Pins"));
+        items.add(UItem.asCheck(ID_PREF_HIDE_ALL_CHATS, "Hide 'All Chats' Folder Tab").setChecked(ClearGramPrefs.hideAllChatsTab()));
+        items.add(UItem.asCheck(ID_PREF_BOTTOM_TABS, "Move Folder Bar to Bottom (Restart App)").setChecked(ClearGramPrefs.bottomFolderTabs()));
+        items.add(UItem.asCheck(ID_PREF_FOLDER_ICONS, "Use Folder Icons Instead of Text").setChecked(ClearGramPrefs.folderIconsOnly()));
+        items.add(UItem.asCheck(ID_PREF_HIDDEN_VAULT, "Enable Hidden Chat Vault").setChecked(ClearGramPrefs.enableHiddenVault()));
+        items.add(UItem.asButton(ID_PREF_VAULT_SECRET_CODE, "Vault Secret Code (Search Unlock)", ClearGramPrefs.hasVaultSecretCode() ? "Active (Hidden)" : "Not Set"));
+        items.add(UItem.asCheck(ID_PREF_UNLIMITED_PINS, "Unlimited Local Pinned Chats").setChecked(ClearGramPrefs.unlimitedPins()));
+        items.add(UItem.asShadow("WhatsApp-style Secret Code: once set, your Hidden Vault disappears completely from Settings—just type your secret code into AuraGram's main Search Bar to unlock and open vaulted chats."));
+
+        if (ClearGramPrefs.enableHiddenVault() && !ClearGramPrefs.hasVaultSecretCode() && !vaultEntries.isEmpty()) {
+            items.add(UItem.asHeader("Hidden Chat Vault (" + vaultEntries.size() + ")"));
+            for (int i = 0; i < vaultEntries.size(); i++) {
+                ClearGramBlocker.WhitelistEntry e = vaultEntries.get(i);
+                items.add(UItem.asButton(ID_VAULT_BASE + i, e.title, "Open / Restore"));
+            }
+            items.add(UItem.asShadow("Vaulted chats stay hidden from your main chat list. Tap any chat above to open it or restore it."));
+        }
 
         items.add(UItem.asHeader("Pending 24-Hour Trust Cooldowns"));
         if (pendingEntries.isEmpty()) {
@@ -170,6 +197,71 @@ public class ClearGramShieldActivity extends BaseFragment {
             AndroidUtilities.addToClipboard(url);
             ClearGramBlocker.showBlockedToast("Link copied: " + url);
         }
+    }
+
+    private void showVaultSecretCodeDialog() {
+        if (getParentActivity() == null) return;
+        final boolean hasExisting = ClearGramPrefs.hasVaultSecretCode();
+        if (hasExisting) {
+            EditText verifyInput = new EditText(getParentActivity());
+            verifyInput.setHint("Enter current secret code");
+            verifyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            FrameLayout box = new FrameLayout(getParentActivity());
+            int pad = AndroidUtilities.dp(20);
+            box.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+            box.addView(verifyInput, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            new AlertDialog.Builder(getParentActivity())
+                    .setTitle("Manage Vault Secret Code")
+                    .setMessage("Enter your current secret code to change or disable it.")
+                    .setView(box)
+                    .setPositiveButton("Change Code", (d, w) -> {
+                        if (!ClearGramPrefs.matchesVaultSecretCode(verifyInput.getText().toString())) {
+                            ClearGramBlocker.showBlockedToast("Incorrect secret code");
+                            return;
+                        }
+                        showSetNewSecretCodeDialog();
+                    })
+                    .setNeutralButton("Remove Code", (d, w) -> {
+                        if (!ClearGramPrefs.matchesVaultSecretCode(verifyInput.getText().toString())) {
+                            ClearGramBlocker.showBlockedToast("Incorrect secret code");
+                            return;
+                        }
+                        ClearGramPrefs.setVaultSecretCode("");
+                        if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                        ClearGramBlocker.showBlockedToast("Vault secret code removed");
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        } else {
+            showSetNewSecretCodeDialog();
+        }
+    }
+
+    private void showSetNewSecretCodeDialog() {
+        if (getParentActivity() == null) return;
+        EditText input = new EditText(getParentActivity());
+        input.setHint("e.g. 7788, ghost, or an emoji");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        FrameLayout box = new FrameLayout(getParentActivity());
+        int pad = AndroidUtilities.dp(20);
+        box.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+        box.addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("Set Vault Secret Code")
+                .setMessage("Type this secret code into AuraGram's main Search Bar anytime to open your hidden chats. While active, vaulted chats are completely invisible in Settings.")
+                .setView(box)
+                .setPositiveButton("Save Secret Code", (d, w) -> {
+                    String code = input.getText().toString().trim();
+                    if (code.length() < 2) {
+                        ClearGramBlocker.showBlockedToast("Please enter at least 2 characters");
+                        return;
+                    }
+                    ClearGramPrefs.setVaultSecretCode(code);
+                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    ClearGramBlocker.showBlockedToast("Secret code saved! Type it in Search Bar to open Vault.");
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void showGeminiKeyDialog() {
@@ -257,6 +349,34 @@ public class ClearGramShieldActivity extends BaseFragment {
             case ID_PREF_GEMINI_KEY:
                 showGeminiKeyDialog();
                 return;
+            case ID_PREF_HIDE_ALL_CHATS:
+                ClearGramPrefs.toggle(ClearGramPrefs.KEY_HIDE_ALL_CHATS_TAB, false);
+                getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
+                listView.adapter.update(true);
+                return;
+            case ID_PREF_BOTTOM_TABS:
+                ClearGramPrefs.toggle(ClearGramPrefs.KEY_BOTTOM_FOLDER_TABS, false);
+                listView.adapter.update(true);
+                ClearGramBlocker.showBlockedToast("Restart AuraGram to apply bottom folder bar");
+                return;
+            case ID_PREF_FOLDER_ICONS:
+                ClearGramPrefs.toggle(ClearGramPrefs.KEY_FOLDER_ICONS_ONLY, false);
+                getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
+                listView.adapter.update(true);
+                return;
+            case ID_PREF_HIDDEN_VAULT:
+                ClearGramPrefs.toggle(ClearGramPrefs.KEY_ENABLE_HIDDEN_VAULT, true);
+                getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload);
+                listView.adapter.update(true);
+                return;
+            case ID_PREF_UNLIMITED_PINS:
+                ClearGramPrefs.toggle(ClearGramPrefs.KEY_UNLIMITED_PINS, true);
+                getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload);
+                listView.adapter.update(true);
+                return;
+            case ID_PREF_VAULT_SECRET_CODE:
+                showVaultSecretCodeDialog();
+                return;
             case ID_ABOUT_DEV:
                 openExternalLink("https://github.com/wmashr");
                 return;
@@ -267,7 +387,32 @@ public class ClearGramShieldActivity extends BaseFragment {
                 openExternalLink("https://github.com/wmashr/auragram");
                 return;
         }
-        if (item.id >= ID_PENDING_BASE && item.id < ID_WHITELIST_BASE) {
+        if (item.id >= ID_VAULT_BASE) {
+            int idx = item.id - ID_VAULT_BASE;
+            if (idx >= 0 && idx < vaultEntries.size()) {
+                ClearGramBlocker.WhitelistEntry entry = vaultEntries.get(idx);
+                new AlertDialog.Builder(getParentActivity())
+                        .setTitle(entry.title)
+                        .setMessage("Open this vaulted chat or restore it to your main chat list?")
+                        .setPositiveButton("Open Chat", (d, w) -> {
+                            android.os.Bundle args = new android.os.Bundle();
+                            if (entry.dialogId < 0) {
+                                args.putLong("chat_id", -entry.dialogId);
+                            } else {
+                                args.putLong("user_id", entry.dialogId);
+                            }
+                            presentFragment(new ChatActivity(args));
+                        })
+                        .setNeutralButton("Restore to Main", (d, w) -> {
+                            ClearGramPrefs.removeFromVault(currentAccount, entry.dialogId);
+                            getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload);
+                            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                            ClearGramBlocker.showBlockedToast("Restored \"" + entry.title + "\"");
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            }
+        } else if (item.id >= ID_PENDING_BASE && item.id < ID_WHITELIST_BASE) {
             int idx = item.id - ID_PENDING_BASE;
             if (idx >= 0 && idx < pendingEntries.size()) {
                 ClearGramBlocker.WhitelistEntry entry = pendingEntries.get(idx);
@@ -283,7 +428,7 @@ public class ClearGramShieldActivity extends BaseFragment {
                         .setNegativeButton("Keep Waiting", null)
                         .show();
             }
-        } else if (item.id >= ID_BLOCKED_BASE) {
+        } else if (item.id >= ID_BLOCKED_BASE && item.id < ID_VAULT_BASE) {
             int idx = item.id - ID_BLOCKED_BASE;
             if (idx >= 0 && idx < blockedEntries.size()) {
                 ClearGramBlocker.WhitelistEntry entry = blockedEntries.get(idx);

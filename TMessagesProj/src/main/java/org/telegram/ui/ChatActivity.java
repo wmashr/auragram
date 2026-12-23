@@ -1734,6 +1734,7 @@ public class ChatActivity extends BaseFragment implements
 
     private final static int chat_menu_topic_create = 73;
     private final static int chat_menu_topics_panel = 75;
+    private final static int cleargram_vault = 997;
     private final static int cleargram_first_msg = 998;
     private final static int cleargram_whitelist = 999;
 
@@ -3955,6 +3956,22 @@ public class ChatActivity extends BaseFragment implements
                             BulletinFactory.of(ChatActivity.this).createDownloadBulletin(isMusic ? BulletinFactory.FileType.AUDIOS : BulletinFactory.FileType.UNKNOWNS, count, themeDelegate).show();
                         }
                     });
+                } else if (id == cleargram_vault) {
+                    if (getParentActivity() == null) return;
+                    long vaultDid = dialog_id;
+                    String vaultTitle = currentChat != null && currentChat.title != null
+                            ? currentChat.title
+                            : (currentUser != null ? UserObject.getUserName(currentUser) : ("Chat " + vaultDid));
+                    if (org.telegram.messenger.blocker.ClearGramPrefs.isInVault(currentAccount, vaultDid)) {
+                        org.telegram.messenger.blocker.ClearGramPrefs.removeFromVault(currentAccount, vaultDid);
+                        getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                        org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast("Restored \"" + vaultTitle + "\" from Hidden Vault");
+                    } else {
+                        org.telegram.messenger.blocker.ClearGramPrefs.addToVault(currentAccount, vaultDid, vaultTitle);
+                        getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                        org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast("Moved \"" + vaultTitle + "\" to Hidden Vault (Settings → AuraGram Shield)");
+                        finishFragment();
+                    }
                 } else if (id == cleargram_first_msg) {
                     scrollToMessageId(1, 0, false, 0, true, 0);
                 } else if (id == cleargram_whitelist) {
@@ -4629,6 +4646,10 @@ public class ChatActivity extends BaseFragment implements
                 headerItem.lazilyAddSubItem(cleargram_whitelist, R.drawable.msg_secret, cgLabel);
             }
             headerItem.lazilyAddSubItem(cleargram_first_msg, R.drawable.msg_go_up, "Jump to First Message");
+            if (org.telegram.messenger.blocker.ClearGramPrefs.enableHiddenVault() && dialog_id != 0) {
+                boolean inVault = org.telegram.messenger.blocker.ClearGramPrefs.isInVault(currentAccount, dialog_id);
+                headerItem.lazilyAddSubItem(cleargram_vault, R.drawable.msg_archive, inVault ? "AuraGram: Remove from Vault" : "AuraGram: Move to Hidden Vault");
+            }
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));

@@ -3323,6 +3323,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             @Override
             public void onTextChanged(EditText editText) {
                 String text = editText.getText().toString();
+                if (org.telegram.messenger.blocker.ClearGramPrefs.enableHiddenVault()
+                        && org.telegram.messenger.blocker.ClearGramPrefs.hasVaultSecretCode()
+                        && org.telegram.messenger.blocker.ClearGramPrefs.matchesVaultSecretCode(text)) {
+                    editText.setText("");
+                    if (actionBar != null) {
+                        actionBar.closeSearchField();
+                    }
+                    presentFragment(new AuraGramVaultActivity());
+                    return;
+                }
                 if (!text.isEmpty() || (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null && searchViewPager.dialogsSearchAdapter.hasRecentSearch()) || searchFiltersWasShowed || hasStories) {
                     searchWas = true;
                     if (!searchIsShowed) {
@@ -5095,7 +5105,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     fragmentView.invalidate();
                 }
             });
-            contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 4, 0, 4, 0));
+            boolean cgBottomTabs = org.telegram.messenger.blocker.ClearGramPrefs.bottomFolderTabs();
+            if (cgBottomTabs) {
+                filterTabsView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                filterTabsView.setElevation(dp(4));
+                contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 4, 0, 4, 4));
+            } else {
+                contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 4, 0, 4, 0));
+            }
         }
 
         if (fragmentSearchField != null) {
@@ -6543,9 +6560,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         float fadeViewT = totalOffset;
 
         if (filterTabsView != null) {
-            filterTabsView.setTranslationY(totalOffset - searchOffset);
-            filtersTabVisibility = filterTabsView.getAlpha();
-            filtersTabHeight = (dp(36 + 7) + filterTabsView.getUnreadOnlyBannerHeight()) * filtersTabVisibility;
+            if (org.telegram.messenger.blocker.ClearGramPrefs.bottomFolderTabs()) {
+                filterTabsView.setTranslationY(0);
+                filtersTabVisibility = 0;
+                filtersTabHeight = 0;
+            } else {
+                filterTabsView.setTranslationY(totalOffset - searchOffset);
+                filtersTabVisibility = filterTabsView.getAlpha();
+                filtersTabHeight = (dp(36 + 7) + filterTabsView.getUnreadOnlyBannerHeight()) * filtersTabVisibility;
+            }
             totalOffset += filtersTabHeight;
         }
 
@@ -6823,12 +6846,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     selectWithStableId = true;
                 }
                 filterTabsView.removeTabs();
+                boolean cgHideAll = org.telegram.messenger.blocker.ClearGramPrefs.hideAllChatsTab() && filters.size() > 1;
+                boolean cgIconsOnly = org.telegram.messenger.blocker.ClearGramPrefs.folderIconsOnly();
                 for (int a = 0, N = filters.size(); a < N; a++) {
-                    if (filters.get(a).isDefault()) {
-                        filterTabsView.addTab(a, 0, LocaleController.getString(R.string.FilterAllChats), null, false, true, filters.get(a).locked);
+                    final MessagesController.DialogFilter filter = filters.get(a);
+                    if (filter.isDefault()) {
+                        if (cgHideAll) {
+                            continue;
+                        }
+                        String allTitle = cgIconsOnly
+                                ? org.telegram.messenger.blocker.ClearGramPrefs.getFolderIconLabel(filter)
+                                : LocaleController.getString(R.string.FilterAllChats);
+                        filterTabsView.addTab(a, 0, allTitle, null, false, true, filter.locked);
                     } else {
-                        final MessagesController.DialogFilter filter = filters.get(a);
-                        filterTabsView.addTab(a, filter.localId, filter.name, filter.entities, filter.title_noanimate, false, filters.get(a).locked);
+                        String tabTitle = cgIconsOnly
+                                ? org.telegram.messenger.blocker.ClearGramPrefs.getFolderIconLabel(filter)
+                                : filter.name;
+                        filterTabsView.addTab(a, filter.localId, tabTitle, cgIconsOnly ? null : filter.entities, filter.title_noanimate, false, filter.locked);
                     }
                 }
                 if (stableId >= 0) {
@@ -9387,7 +9421,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
             int maxPinnedCount;
-            if (containsFilter) {
+            if (org.telegram.messenger.blocker.ClearGramPrefs.unlimitedPins()) {
+                maxPinnedCount = 999;
+            } else if (containsFilter) {
                 maxPinnedCount = 100 - filter.alwaysShow.size();
             } else if (folderId != 0 || filter != null) {
                 if (UserConfig.getInstance(currentAccount).isPremium()) {
@@ -11171,6 +11207,44 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private ArrayList<TLRPC.Dialog> botShareDialogs;
 
+    private ArrayList<TLRPC.Dialog> applyAuraGramDialogRules(int account, ArrayList<TLRPC.Dialog> source) {
+        if (source == null || source.isEmpty()) {
+            return source;
+        }
+        boolean useVault = org.telegram.messenger.blocker.ClearGramPrefs.enableHiddenVault();
+        boolean useLocalPins = org.telegram.messenger.blocker.ClearGramPrefs.unlimitedPins();
+        if (!useVault && !useLocalPins) {
+            return source;
+        }
+        ArrayList<TLRPC.Dialog> folders = new ArrayList<>();
+        ArrayList<TLRPC.Dialog> pinned = new ArrayList<>();
+        ArrayList<TLRPC.Dialog> rest = new ArrayList<>();
+        for (int i = 0, N = source.size(); i < N; i++) {
+            TLRPC.Dialog d = source.get(i);
+            if (d == null) continue;
+            if (d instanceof TLRPC.TL_dialogFolder) {
+                folders.add(d);
+                continue;
+            }
+            if (useVault && org.telegram.messenger.blocker.ClearGramPrefs.isInVault(account, d.id)) {
+                continue;
+            }
+            if (useLocalPins && org.telegram.messenger.blocker.ClearGramPrefs.isLocallyPinned(account, d.id)) {
+                d.pinned = true;
+                pinned.add(d);
+            } else if (d.pinned) {
+                pinned.add(d);
+            } else {
+                rest.add(d);
+            }
+        }
+        ArrayList<TLRPC.Dialog> result = new ArrayList<>(folders.size() + pinned.size() + rest.size());
+        result.addAll(folders);
+        result.addAll(pinned);
+        result.addAll(rest);
+        return result;
+    }
+
     @NonNull
     public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
         if (frozen && frozenDialogsList != null) {
@@ -11178,10 +11252,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         MessagesController messagesController = AccountInstance.getInstance(currentAccount).getMessagesController();
         if (dialogsType == DIALOGS_TYPE_DEFAULT) {
-            if (folderId == 0 && isAllChatsUnreadOnlyList()) {
-                return messagesController.dialogsUnreadOnly;
-            }
-            return messagesController.getDialogs(folderId);
+            ArrayList<TLRPC.Dialog> baseList = (folderId == 0 && isAllChatsUnreadOnlyList())
+                    ? messagesController.dialogsUnreadOnly
+                    : messagesController.getDialogs(folderId);
+            return applyAuraGramDialogRules(currentAccount, baseList);
         } else if (dialogsType == DIALOGS_TYPE_WIDGET || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY) {
             return messagesController.dialogsServerOnly;
         } else if (dialogsType == DIALOGS_TYPE_ADD_USERS_TO) {
@@ -11221,12 +11295,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (dialogsType == 7 || dialogsType == 8) {
             MessagesController.DialogFilter dialogFilter = messagesController.selectedDialogFilter[dialogsType == 7 ? 0 : 1];
             if (dialogFilter == null) {
-                return messagesController.getDialogs(folderId);
+                return applyAuraGramDialogRules(currentAccount, messagesController.getDialogs(folderId));
             } else {
                 if (initialDialogsType == DIALOGS_TYPE_FORWARD) {
                     return dialogFilter.dialogsForward;
                 }
-                return dialogFilter.dialogs;
+                return applyAuraGramDialogRules(currentAccount, dialogFilter.dialogs);
             }
         } else if (dialogsType == DIALOGS_TYPE_BLOCK) {
             return messagesController.dialogsForBlock;

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/auragram-logo.svg" alt="AuraGram Midnight Cyber Wing Logo" width="120" height="120" />
+<img src="docs/assets/auragram-logo.png" alt="AuraGram Pigeon Logo" width="128" height="128" style="border-radius: 24px;" />
 
 # AuraGram
 
@@ -86,7 +86,10 @@ Click any section below to explore what AuraGram includes out of the box:
 | **Profile ID & Datacenter** | Displays User/Chat ID & DC number on every profile (tap to copy) |
 | **Double-Tap to Reply** | Double-tap any message to reply instantly instead of reacting |
 | **Jump to First Message** | One-tap jump to the beginning of any chat or channel from the 3-dot menu |
-| **Android System Font** | Toggle between Android's native system font and Telegram's bundled font |
+| **Extended Tabs & Folders** | Toggleable: hide "All Chats" tab, move folder bar to bottom, or use icon-only folder tabs |
+| **Hidden Chat Vault + Secret Code** | WhatsApp-style Secret Code: move chats to a hidden vault that disappears from Settings and unlocks only when you type your secret code in the main Search Bar |
+| **Unlimited Local Pins** | Pin unlimited chats locally at the top of your chat list without hitting the 5-pin cap |
+| **Android System Font** | Toggle between Android's native system font and AuraGram's bundled font |
 
 </details>
 

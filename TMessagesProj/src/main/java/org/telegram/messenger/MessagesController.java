@@ -15520,6 +15520,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean pinDialog(long dialogId, boolean pin, TLRPC.InputPeer peer, long taskId) {
+        if (org.telegram.messenger.blocker.ClearGramPrefs.unlimitedPins()) {
+            org.telegram.messenger.blocker.ClearGramPrefs.setLocalPin(currentAccount, dialogId, pin);
+        }
         TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
         if (dialog == null || dialog.pinned == pin) {
             return dialog != null;
