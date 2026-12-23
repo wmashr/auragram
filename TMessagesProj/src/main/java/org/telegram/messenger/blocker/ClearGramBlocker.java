@@ -49,7 +49,8 @@ public final class ClearGramBlocker {
     private static final String KEY_PENDING_PREFIX = "pending_";
     private static final String KEY_TITLE_PREFIX = "title_";
     private static final String KEY_AI_JOIN_OK_PREFIX = "ai_join_ok_";
-    private static final String KEY_AI_HARD_BLOCK_PREFIX = "ai_hard_block_";
+    private static final String KEY_AI_HARD_BLOCK_PREFIX = "ai_hard_block_v2_";
+    private static final String KEY_AI_BLOCK_TITLE_PREFIX = "ai_block_title_";
 
     // Known media/GIF/image inline search bots
     private static final Set<String> BLOCKED_MEDIA_BOTS = new HashSet<>();
@@ -66,10 +67,10 @@ public final class ClearGramBlocker {
             "xnxx", "redtube", "brazzers", "xhamster", "spankbang", "youporn", "tube8",
             "nude", "nudes", "naked", "sextape", "sexvideo", "sexchat", "sexvideos",
             "erotic", "erotica", "fetish", "bdsm", "camgirl", "camgirls", "stripper",
-            "blowjob", "handjob", "cumshot", "orgasm", "masturbat", "horny", "leaked",
+            "blowjob", "handjob", "cumshot", "orgasm", "masturbat", "horny", "nude leaks",
             "onlyfan", "fansly", "playboy", "penthouse", "adultonly", "adult only",
             "desimms", "desi mms", "indianmms", "indian mms", "mmsleak", "mms leak",
-            "bhabhi", "savita", "mallu", "auntyhot", "hotbhabhi", "hot bhabhi",
+            "bhabhi", "hotbhabhi", "hot bhabhi",
             "hot aunty", "hotaunty", "aunty hot", "bhabhi hot", "hotdesi", "hot desi",
             "desisex", "desi sex", "indiansex", "indian sex", "xxxvideo", "xxxvideos",
             "xxxpics", "xxxpic", "sexypics", "sexypic", "sexygirl", "sexygirls",
@@ -87,15 +88,15 @@ public final class ClearGramBlocker {
             "waifu", "ecchi", "ahegao", "glamourgirls", "glamour girls", "instamodels",
             "insta models", "modelpics", "model pics", "actresspics", "actress pics",
             "actressgallery", "actress gallery", "actresshot", "actress hot", "actressnavel",
-            "navel", "hotties", "crushpics", "crush pics", "babes", "boobs", "tits",
+            "saree navel", "hotties", "crushpics", "crush pics", "boobs",
             "pussy", "milf", "slut", "whore", "escort", "callgirl", "call girl",
-            "leaks", "tango live", "tangolive", "stripchat", "bongacams", "livejasmin",
-            "18+", "18plus", "18 plus", "21+"
+            "onlyfans leaks", "tango live", "tangolive", "stripchat", "bongacams", "livejasmin",
+            "18+ only", "18plus", "21+ only"
     };
 
-    // Short tokens matched with word boundaries to avoid false positives (e.g., "Essex", "analysis")
+    // Short tokens matched with strict word boundaries (avoiding academic words like "Ass." / "oral" / "analysis")
     private static final Pattern WORD_BOUNDARY_PATTERN = Pattern.compile(
-            "(^|[^a-z0-9])(xxx|sex|fap|ass|cum|tit|cock|dick|anal|oral|boob|nud|hot18|mms|jav|av18|p0rn|pr0n|s3x)([^a-z0-9]|$)",
+            "(^|[^a-z0-9])(xxx|sex|fap|cum|tits|cock|dick|anal|boob|hot18|mms|jav|av18|p0rn|pr0n|s3x)([^a-z0-9]|$)",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -154,7 +155,11 @@ public final class ClearGramBlocker {
         String norm = normalizeText(text);
         String compact = norm.replace(" ", "");
         for (String kw : BLOCKED_SUBSTRINGS) {
-            if (norm.contains(kw) || (!kw.contains(" ") && compact.contains(kw))) {
+            if (norm.contains(kw)) {
+                return true;
+            }
+            // Only match space-stripped compact form for longer explicit compound terms (>= 6 chars)
+            if (kw.length() >= 6 && !kw.contains(" ") && compact.contains(kw)) {
                 return true;
             }
         }
@@ -770,8 +775,50 @@ public final class ClearGramBlocker {
     public static void markChatAiHardBlocked(int account, long chatId) {
         SharedPreferences prefs = getPrefs();
         if (prefs != null && chatId > 0) {
-            prefs.edit().putBoolean(KEY_AI_HARD_BLOCK_PREFIX + account + "_" + chatId, true).apply();
+            TLRPC.Chat chat = MessagesController.getInstance(account).getChat(chatId);
+            String title = (chat != null && !TextUtils.isEmpty(chat.title)) ? chat.title : ("Chat " + chatId);
+            prefs.edit()
+                    .putBoolean(KEY_AI_HARD_BLOCK_PREFIX + account + "_" + chatId, true)
+                    .putString(KEY_AI_BLOCK_TITLE_PREFIX + account + "_" + chatId, title)
+                    .apply();
         }
+    }
+
+    public static void clearChatAiHardBlocked(int account, long chatId) {
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null && chatId > 0) {
+            prefs.edit()
+                    .remove(KEY_AI_HARD_BLOCK_PREFIX + account + "_" + chatId)
+                    .remove(KEY_AI_BLOCK_TITLE_PREFIX + account + "_" + chatId)
+                    .apply();
+        }
+    }
+
+    public static List<WhitelistEntry> getAiBlockedEntries(int account) {
+        List<WhitelistEntry> result = new ArrayList<>();
+        SharedPreferences prefs = getPrefs();
+        if (prefs == null) {
+            return result;
+        }
+        String prefix = KEY_AI_HARD_BLOCK_PREFIX + account + "_";
+        Map<String, ?> all = prefs.getAll();
+        MessagesController mc = MessagesController.getInstance(account);
+        for (Map.Entry<String, ?> entry : all.entrySet()) {
+            String key = entry.getKey();
+            if (key != null && key.startsWith(prefix) && Boolean.TRUE.equals(entry.getValue())) {
+                try {
+                    long chatId = Long.parseLong(key.substring(prefix.length()));
+                    TLRPC.Chat chat = mc.getChat(chatId);
+                    String title = (chat != null && !TextUtils.isEmpty(chat.title))
+                            ? chat.title
+                            : prefs.getString(KEY_AI_BLOCK_TITLE_PREFIX + account + "_" + chatId, "Chat " + chatId);
+                    result.add(new WhitelistEntry(-chatId, title, 0L, 0L));
+                } catch (NumberFormatException ignore) {
+                }
+            }
+        }
+        Collections.sort(result, Comparator.comparing(e -> e.title.toLowerCase(Locale.US)));
+        return result;
     }
 
     public static void approveAiJoin(int account, long chatId) {

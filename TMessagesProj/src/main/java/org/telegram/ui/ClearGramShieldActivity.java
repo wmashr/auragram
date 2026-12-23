@@ -51,10 +51,12 @@ public class ClearGramShieldActivity extends BaseFragment {
 
     private static final int ID_PENDING_BASE = 1000;
     private static final int ID_WHITELIST_BASE = 2000;
+    private static final int ID_BLOCKED_BASE = 3000;
 
     private UniversalRecyclerView listView;
     private List<ClearGramBlocker.WhitelistEntry> pendingEntries = new ArrayList<>();
     private List<ClearGramBlocker.WhitelistEntry> whitelistedEntries = new ArrayList<>();
+    private List<ClearGramBlocker.WhitelistEntry> blockedEntries = new ArrayList<>();
 
     @Override
     public View createView(Context context) {
@@ -91,6 +93,7 @@ public class ClearGramShieldActivity extends BaseFragment {
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         pendingEntries = ClearGramBlocker.getPendingEntries(currentAccount);
         whitelistedEntries = ClearGramBlocker.getWhitelistedEntries(currentAccount);
+        blockedEntries = ClearGramBlocker.getAiBlockedEntries(currentAccount);
 
         items.add(UItem.asHeader("AuraGram Family & Focus Shield (Active)"));
         items.add(UItem.asButton(1, "Global Discovery Search", "Protected"));
@@ -139,6 +142,15 @@ public class ClearGramShieldActivity extends BaseFragment {
             }
         }
         items.add(UItem.asShadow("To trust a family, study, or work group for full media, open it → 3-dot menu → 'AuraGram: Trust Group (24h)'. Tap any entry above to revoke immediately."));
+
+        if (!blockedEntries.isEmpty()) {
+            items.add(UItem.asHeader("Restricted Groups (Re-Check)"));
+            for (int i = 0; i < blockedEntries.size(); i++) {
+                ClearGramBlocker.WhitelistEntry e = blockedEntries.get(i);
+                items.add(UItem.asButton(ID_BLOCKED_BASE + i, e.title, "Re-Check"));
+            }
+            items.add(UItem.asShadow("If a legitimate study/revision group was restricted by mistake, tap it to re-verify with AuraGram AI & our 35,000+ Education filter. Unsafe groups remain restricted."));
+        }
 
         items.add(UItem.asHeader("About AuraGram"));
         items.add(UItem.asButton(ID_ABOUT_DEV, "Developer & Maintainer", "@wmashr"));
@@ -271,7 +283,48 @@ public class ClearGramShieldActivity extends BaseFragment {
                         .setNegativeButton("Keep Waiting", null)
                         .show();
             }
-        } else if (item.id >= ID_WHITELIST_BASE) {
+        } else if (item.id >= ID_BLOCKED_BASE) {
+            int idx = item.id - ID_BLOCKED_BASE;
+            if (idx >= 0 && idx < blockedEntries.size()) {
+                ClearGramBlocker.WhitelistEntry entry = blockedEntries.get(idx);
+                long chatId = -entry.dialogId;
+                new AlertDialog.Builder(getParentActivity())
+                        .setTitle("Re-Check Restricted Group?")
+                        .setMessage("Re-verify \"" + entry.title + "\" with AuraGram AI & Education filter? Only verified safe or study groups will be unlocked.")
+                        .setPositiveButton("Re-Verify Now", (d, w) -> {
+                            ClearGramBlocker.clearChatAiHardBlocked(currentAccount, chatId);
+                            org.telegram.tgnet.TLRPC.Chat chat = org.telegram.messenger.MessagesController.getInstance(currentAccount).getChat(chatId);
+                            if (chat == null) {
+                                if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                                ClearGramBlocker.showBlockedToast("Cleared block cache — open the chat to re-verify.");
+                                return;
+                            }
+                            AlertDialog spinner = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+                            spinner.show();
+                            ClearGramAiScanner.auditGroupWithFallback(currentAccount, chat, outcome -> {
+                                try { spinner.dismiss(); } catch (Throwable ignore) {}
+                                if (outcome == ClearGramAiScanner.AUDIT_UNSAFE) {
+                                    ClearGramBlocker.markChatAiHardBlocked(currentAccount, chatId);
+                                    ClearGramBlocker.showBlockedToast("Still restricted: failed Family Safety check.");
+                                } else if (outcome == ClearGramAiScanner.AUDIT_EDU_AUTO_APPROVE) {
+                                    ClearGramBlocker.approveWhitelistImmediately(currentAccount, entry.dialogId, entry.title);
+                                    ClearGramBlocker.showBlockedToast("Verified as Study/Revision group — unlocked!");
+                                } else if (outcome == ClearGramAiScanner.AUDIT_FALLBACK_48H) {
+                                    ClearGramBlocker.requestWhitelistWithDuration(currentAccount, entry.dialogId, entry.title, ClearGramBlocker.FALLBACK_COOLDOWN_SECONDS);
+                                    ClearGramBlocker.showBlockedToast("Unblocked — 48-hour fallback cooldown started.");
+                                } else {
+                                    ClearGramBlocker.requestWhitelist(currentAccount, entry.dialogId, entry.title);
+                                    ClearGramBlocker.showBlockedToast("Verified safe — unblocked & 24-hour trust cooldown started.");
+                                }
+                                if (listView != null && listView.adapter != null) {
+                                    listView.adapter.update(true);
+                                }
+                            });
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            }
+        } else if (item.id >= ID_WHITELIST_BASE && item.id < ID_BLOCKED_BASE) {
             int idx = item.id - ID_WHITELIST_BASE;
             if (idx >= 0 && idx < whitelistedEntries.size()) {
                 ClearGramBlocker.WhitelistEntry entry = whitelistedEntries.get(idx);
