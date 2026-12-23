@@ -99,10 +99,10 @@
     },
     'trust-24h': {
       cls: 'guard',
-      pill: 'AI VERIFIED + 24H SERVER CLOCK',
-      title: '1 AI audit + mandatory 24-hour cooldown for trusted groups',
-      desc: 'Even after Gemini verifies the latest 10 messages are family-safe, AuraGram starts a mandatory 24-hour Telegram server-clock cooldown before full media unlocks. Revoking trust is instant.',
-      log: '&gt; target: "CS Study Group" (-1001928374)\n&gt; gemini_audit(latest_10_msgs): ✓ SAFE (1 call total)\n&gt; server_utc_cooldown: ⏳ 23h 59m remaining'
+      pill: 'AI VERIFIED (24H) • EDU FALLBACK • 48H',
+      title: '1 AI audit (24h) + offline STEM auto-approve + 48h fallback',
+      desc: 'Gemini audits the latest 10 messages in 1 call (24h server-clock cooldown if safe). If Gemini is offline or rate-limited, our 35,000+ Combined Maths, Physics, ICT & Revision 2026/27 keyword engine auto-approves study groups, while other clean groups unlock via a 48-hour server-clock cooldown.',
+      log: '&gt; target: "2026 Combined Maths Revision" (-1001928374)\n&gt; gemini_audit: offline fallback → matched 35k+ STEM dict\n&gt; verdict: ✓ study group auto-approved (other clean chats: 48h cooldown)'
     }
   };
 

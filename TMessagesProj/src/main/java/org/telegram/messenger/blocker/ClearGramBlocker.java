@@ -41,7 +41,8 @@ public final class ClearGramBlocker {
     public static final boolean FORCE_SENSITIVE_FILTER_ON = true;
     public static final boolean TEXT_ONLY_NON_WHITELISTED_CHATS = true;
     public static final boolean HIDE_PROXY_SPONSOR = true;
-    public static final long WHITELIST_COOLDOWN_SECONDS = 24L * 60L * 60L; // 24 hours
+    public static final long WHITELIST_COOLDOWN_SECONDS = 24L * 60L * 60L; // 24 hours (AI verified)
+    public static final long FALLBACK_COOLDOWN_SECONDS = 48L * 60L * 60L;  // 48 hours (AI unavailable fallback)
 
     private static final String PREFS_NAME = "auragram_shield_v1";
     private static final String KEY_WL_PREFIX = "wl_";
@@ -340,10 +341,14 @@ public final class ClearGramBlocker {
     }
 
     /**
-     * Queues a 24-hour server-clock cooldown to whitelist media for a legitimate group/channel.
+     * Queues a server-clock cooldown (default 24h when AI verified, or 48h when AI is unavailable).
      * Returns null on success, or an error message if denied.
      */
     public static String requestWhitelist(int account, long dialogId, String title) {
+        return requestWhitelistWithDuration(account, dialogId, title, WHITELIST_COOLDOWN_SECONDS);
+    }
+
+    public static String requestWhitelistWithDuration(int account, long dialogId, String title, long cooldownSeconds) {
         if (dialogId >= 0) {
             return "1-on-1 DMs already allow media.";
         }
@@ -362,10 +367,35 @@ public final class ClearGramBlocker {
         if (prefs == null) {
             return "Storage unavailable.";
         }
-        long unlockAt = getTrustedServerTimeSec(account) + WHITELIST_COOLDOWN_SECONDS;
+        long unlockAt = getTrustedServerTimeSec(account) + cooldownSeconds;
         String safeTitle = !TextUtils.isEmpty(title) ? title : (chat != null && !TextUtils.isEmpty(chat.title) ? chat.title : ("Chat " + (-dialogId)));
         prefs.edit()
                 .putLong(pendingKey(account, dialogId), unlockAt)
+                .putString(titleKey(account, dialogId), safeTitle)
+                .apply();
+        return null;
+    }
+
+    /**
+     * Auto-approves a verified educational group (Combined Maths / Physics / ICT / Revision 2026-2027)
+     * when Gemini AI is unavailable, provided zero restricted keywords are present.
+     */
+    public static String approveWhitelistImmediately(int account, long dialogId, String title) {
+        if (dialogId >= 0) {
+            return null;
+        }
+        TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
+        if (isChatHardBlocked(account, chat)) {
+            return "Denied: Restricted by AuraGram Safety Shield.";
+        }
+        SharedPreferences prefs = getPrefs();
+        if (prefs == null) {
+            return "Storage unavailable.";
+        }
+        String safeTitle = !TextUtils.isEmpty(title) ? title : (chat != null && !TextUtils.isEmpty(chat.title) ? chat.title : ("Chat " + (-dialogId)));
+        prefs.edit()
+                .remove(pendingKey(account, dialogId))
+                .putBoolean(wlKey(account, dialogId), true)
                 .putString(titleKey(account, dialogId), safeTitle)
                 .apply();
         return null;

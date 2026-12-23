@@ -62,6 +62,12 @@ public final class ClearGramAiScanner {
     public static final int STATE_SAFE = 2;
     public static final int STATE_BLOCKED = 3;
 
+    // 4-way Trust Audit outcomes
+    public static final int AUDIT_AI_SAFE = 1;           // Gemini verified SAFE -> start 24h cooldown
+    public static final int AUDIT_UNSAFE = 2;            // Gemini flagged UNSAFE or local blocked keyword -> deny permanently
+    public static final int AUDIT_EDU_AUTO_APPROVE = 3;  // Gemini failed + Education/Revision 2026-27 match -> auto-approve immediately
+    public static final int AUDIT_FALLBACK_48H = 4;      // Gemini failed + non-edu (and not blocked) -> start 48h cooldown
+
     // Sentinel parentObject used when this scanner downloads a thumbnail for AI inspection
     public static final Object SCAN_PARENT_TAG = new Object();
 
@@ -607,16 +613,23 @@ public final class ClearGramAiScanner {
     }
 
     /**
-     * Quota-friendly group/channel audit: runs ONLY ONCE when the user explicitly requests
-     * a 24-hour Trust Cooldown. Fetches the latest 10 messages (text + media metadata + any
-     * cached thumbnail sample) and verifies family-safety in a single Gemini API call.
+     * Quota-friendly group/channel audit with intelligent fallback:
+     *  1. Runs ONLY ONCE when the user explicitly requests Trust on a group/channel.
+     *  2. Fetches the latest 10 messages (text + media metadata + cached thumbnail sample).
+     *  3. Calls Gemini AI:
+     *       - SAFE   -> AUDIT_AI_SAFE (starts 24-hour server-clock cooldown)
+     *       - UNSAFE -> AUDIT_UNSAFE  (permanently denied)
+     *       - FAILED (offline/rate-limit/error/missing key) ->
+     *            a) Checks 35,000+ Combined Maths / Physics / ICT / Revision 2026-27 keywords:
+     *               if educational match -> AUDIT_EDU_AUTO_APPROVE (auto-approved immediately!)
+     *            b) Otherwise -> AUDIT_FALLBACK_48H (starts 48-hour server-clock cooldown!)
      */
-    public static void auditGroupLatest10Messages(int account, TLRPC.Chat chat, Utilities.Callback<Boolean> onResult) {
+    public static void auditGroupWithFallback(int account, TLRPC.Chat chat, Utilities.Callback<Integer> onResult) {
         if (onResult == null) {
             return;
         }
         if (chat == null || ClearGramBlocker.isChatHardBlocked(account, chat)) {
-            AndroidUtilities.runOnUIThread(() -> onResult.run(false));
+            AndroidUtilities.runOnUIThread(() -> onResult.run(AUDIT_UNSAFE));
             return;
         }
         MessagesController mc = MessagesController.getInstance(account);
@@ -660,49 +673,44 @@ public final class ClearGramAiScanner {
             }
             TLRPC.ChatFull full = mc.getChatFull(chat.id);
             String about = full != null ? full.about : null;
-            scanChatBeforeJoin(chat.title, chat.username, about, recentItems, sampleThumb, onResult);
+            evaluateChatWithFallback(chat.title, chat.username, about, recentItems, sampleThumb, onResult);
         });
     }
 
-    /**
-     * Pre-join Gemini AI scanner for groups & channels:
-     * Inspects title, username, bio/about, and recent messages (plus optional preview image bytes).
-     * Calls onResult(true) if SAFE to join, or onResult(false) if pornographic/suggestive/hot.
-     */
-    public static void scanChatBeforeJoin(String title, String username, String about, List<String> recentMessages, byte[] optionalPhotoBytes, Utilities.Callback<Boolean> onResult) {
+    public static void evaluateChatWithFallback(String title, String username, String about, List<String> recentMessages, byte[] optionalPhotoBytes, Utilities.Callback<Integer> onResult) {
         if (onResult == null) {
             return;
         }
-        // Fast local keyword check first
+        // Hard local safety filter first (always blocks unsafe keywords)
         if (ClearGramBlocker.matchesBlockedKeywords(title)
                 || ClearGramBlocker.matchesBlockedKeywords(username)
                 || ClearGramBlocker.matchesBlockedKeywords(about)) {
-            AndroidUtilities.runOnUIThread(() -> onResult.run(false));
+            AndroidUtilities.runOnUIThread(() -> onResult.run(AUDIT_UNSAFE));
             return;
         }
         if (recentMessages != null) {
             for (int i = 0; i < recentMessages.size(); i++) {
                 if (ClearGramBlocker.matchesBlockedKeywords(recentMessages.get(i))) {
-                    AndroidUtilities.runOnUIThread(() -> onResult.run(false));
+                    AndroidUtilities.runOnUIThread(() -> onResult.run(AUDIT_UNSAFE));
                     return;
                 }
             }
         }
         SCAN_EXECUTOR.execute(() -> {
-            boolean safe = false;
+            int outcome;
             try {
                 StringBuilder sb = new StringBuilder();
                 sb.append("You are a strict family-safe and kid-safe Telegram community safety evaluator.\n");
                 sb.append("Analyze the group/channel metadata and recent messages below (and attached image if present).\n");
                 sb.append("Reply with ONLY ONE WORD:\n");
                 sb.append("- BLOCKED: if the community shares inappropriate adult, explicit, suggestive, provocative, or non-family-safe media or links.\n");
-                sb.append("- SAFE: if it is a safe general-audience community (news, tech, coding, study, college, work, family, sports, finance, gaming, normal discussion).\n\n");
+                sb.append("- SAFE: if it is a safe general-audience or educational community (study, revision, maths, physics, ICT, news, tech, coding, college, work, family, sports, normal discussion).\n\n");
                 if (!TextUtils.isEmpty(title)) sb.append("Title: ").append(title).append("\n");
                 if (!TextUtils.isEmpty(username)) sb.append("Username: @").append(username).append("\n");
                 if (!TextUtils.isEmpty(about)) sb.append("Description: ").append(about).append("\n");
                 if (recentMessages != null && !recentMessages.isEmpty()) {
                     sb.append("Latest messages:\n");
-                    int count = Math.min(recentMessages.size(), 15);
+                    int count = Math.min(recentMessages.size(), 10);
                     for (int i = 0; i < count; i++) {
                         String m = recentMessages.get(i);
                         if (!TextUtils.isEmpty(m)) {
@@ -714,15 +722,45 @@ public final class ClearGramAiScanner {
                 sb.append("\nReply ONLY SAFE or BLOCKED.");
 
                 String answer = callGeminiSimple(sb.toString(), optionalPhotoBytes, "image/jpeg", 8);
-                if (answer != null) {
+                if (answer == null) {
+                    // Gemini AI failed (offline / rate limit / timeout / missing key)
+                    if (ClearGramEduMatcher.isEducational(title, username, about, recentMessages)) {
+                        outcome = AUDIT_EDU_AUTO_APPROVE;
+                    } else {
+                        outcome = AUDIT_FALLBACK_48H;
+                    }
+                } else {
                     String upper = answer.trim().toUpperCase(Locale.US);
-                    safe = upper.contains("SAFE") && !upper.contains("BLOCK") && !upper.contains("EXPLICIT") && !upper.contains("SUGGESTIVE");
+                    if (upper.contains("BLOCK") || upper.contains("EXPLICIT") || upper.contains("SUGGESTIVE") || upper.contains("UNSAFE")) {
+                        outcome = AUDIT_UNSAFE;
+                    } else if (upper.contains("SAFE")) {
+                        outcome = AUDIT_AI_SAFE;
+                    } else {
+                        // Ambiguous response -> treat as AI failure and run educational / 48h fallback
+                        outcome = ClearGramEduMatcher.isEducational(title, username, about, recentMessages)
+                                ? AUDIT_EDU_AUTO_APPROVE
+                                : AUDIT_FALLBACK_48H;
+                    }
                 }
             } catch (Throwable ignore) {
-                safe = false; // fail closed
+                outcome = ClearGramEduMatcher.isEducational(title, username, about, recentMessages)
+                        ? AUDIT_EDU_AUTO_APPROVE
+                        : AUDIT_FALLBACK_48H;
             }
-            final boolean finalSafe = safe;
-            AndroidUtilities.runOnUIThread(() -> onResult.run(finalSafe));
+            final int finalOutcome = outcome;
+            AndroidUtilities.runOnUIThread(() -> onResult.run(finalOutcome));
+        });
+    }
+
+    /**
+     * Pre-join Gemini AI scanner for groups & channels (uses fallback so educational groups
+     * aren't blocked if Gemini is temporarily offline/rate-limited).
+     */
+    public static void scanChatBeforeJoin(String title, String username, String about, List<String> recentMessages, byte[] optionalPhotoBytes, Utilities.Callback<Boolean> onResult) {
+        evaluateChatWithFallback(title, username, about, recentMessages, optionalPhotoBytes, outcome -> {
+            if (onResult != null) {
+                onResult.run(outcome != AUDIT_UNSAFE);
+            }
         });
     }
 

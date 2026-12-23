@@ -97,10 +97,10 @@ public class ClearGramShieldActivity extends BaseFragment {
         items.add(UItem.asButton(2, "Pre-Join Community Verification", "Gemini AI"));
         items.add(UItem.asButton(3, "Unverified Group Media", "Paused"));
         items.add(UItem.asButton(4, "Trust Audit (Latest 10 Messages)", "Gemini AI"));
-        items.add(UItem.asButton(5, "Trust Activation Cooldown", "24h Server Clock"));
-        items.add(UItem.asButton(6, "Stories, Similar Channels & Browser", "Hidden"));
+        items.add(UItem.asButton(5, "Trust Cooldown (AI / Fallback)", "24h / 48h"));
+        items.add(UItem.asButton(6, "Offline Education Auto-Approve", "35k+ STEM Terms"));
         items.add(UItem.asButton(7, "Safe Content & Proxy Sponsor Filter", "Locked ON"));
-        items.add(UItem.asShadow("Zero API quota waste: media stays paused in unverified groups until you tap 'Trust Group (24h)'. AuraGram AI audits the latest 10 messages in 1 single check—if verified safe, a 24-hour server-clock cooldown activates. 1-on-1 DMs always work normally."));
+        items.add(UItem.asShadow("Zero API quota waste: unverified group media stays paused until you tap 'Trust Group (24h)'. Gemini AI audits the latest 10 messages in 1 check (24h cooldown if safe). If AI is unavailable, Combined Maths, Physics, ICT & Revision 2026/27 groups auto-approve, and other clean groups unlock after a 48h server-clock cooldown."));
 
         items.add(UItem.asHeader("AuraGram Privacy, Speed & Comfort"));
         items.add(UItem.asCheck(ID_PREF_SPONSORED, "Hide Sponsored Channel Ads").setChecked(ClearGramPrefs.hideSponsoredMessages()));

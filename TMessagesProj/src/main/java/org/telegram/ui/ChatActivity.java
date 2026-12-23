@@ -3989,27 +3989,45 @@ public class ChatActivity extends BaseFragment implements
                         } else {
                             new AlertDialog.Builder(getParentActivity(), themeDelegate)
                                     .setTitle("Trust This Group (AI Audit + 24h)?")
-                                    .setMessage("AuraGram AI will verify the latest 10 messages of \"" + chatTitle + "\" in one check. If verified family-safe, a 24-hour server-clock cooldown will begin before media unlocks.")
-                                    .setPositiveButton("Verify & Start 24h", (d, w) -> {
+                                    .setMessage("AuraGram AI will verify the latest 10 messages of \"" + chatTitle + "\" in one check. If verified safe, a 24-hour server-clock cooldown begins. If AI is unavailable, educational/revision groups auto-approve and other safe groups start a 48-hour cooldown.")
+                                    .setPositiveButton("Verify & Trust", (d, w) -> {
                                         if (getParentActivity() == null) return;
                                         AlertDialog spinner = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
                                         spinner.show();
-                                        org.telegram.messenger.blocker.ClearGramAiScanner.auditGroupLatest10Messages(currentAccount, currentChat, safe -> {
+                                        org.telegram.messenger.blocker.ClearGramAiScanner.auditGroupWithFallback(currentAccount, currentChat, outcome -> {
                                             try {
                                                 spinner.dismiss();
                                             } catch (Throwable ignore) {
                                             }
-                                            if (!safe) {
+                                            if (outcome == org.telegram.messenger.blocker.ClearGramAiScanner.AUDIT_UNSAFE) {
                                                 org.telegram.messenger.blocker.ClearGramBlocker.markChatAiHardBlocked(currentAccount, currentChat.id);
                                                 org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast("Denied by AuraGram AI: Did not pass Family Safety audit");
                                                 finishFragment();
-                                                return;
-                                            }
-                                            String err = org.telegram.messenger.blocker.ClearGramBlocker.requestWhitelist(currentAccount, targetDialogId, chatTitle);
-                                            if (err != null) {
-                                                org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast(err);
+                                            } else if (outcome == org.telegram.messenger.blocker.ClearGramAiScanner.AUDIT_EDU_AUTO_APPROVE) {
+                                                String err = org.telegram.messenger.blocker.ClearGramBlocker.approveWhitelistImmediately(currentAccount, targetDialogId, chatTitle);
+                                                if (err != null) {
+                                                    org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast(err);
+                                                } else {
+                                                    org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast("AI unavailable — Educational/Revision group auto-approved! Reopen chat to view media.");
+                                                    finishFragment();
+                                                }
+                                            } else if (outcome == org.telegram.messenger.blocker.ClearGramAiScanner.AUDIT_FALLBACK_48H) {
+                                                String err = org.telegram.messenger.blocker.ClearGramBlocker.requestWhitelistWithDuration(
+                                                        currentAccount, targetDialogId, chatTitle,
+                                                        org.telegram.messenger.blocker.ClearGramBlocker.FALLBACK_COOLDOWN_SECONDS
+                                                );
+                                                if (err != null) {
+                                                    org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast(err);
+                                                } else {
+                                                    org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast("AI unavailable — 48-hour server-clock trust cooldown started.");
+                                                }
                                             } else {
-                                                org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast("Verified safe by AuraGram AI! 24-hour trust cooldown started.");
+                                                String err = org.telegram.messenger.blocker.ClearGramBlocker.requestWhitelist(currentAccount, targetDialogId, chatTitle);
+                                                if (err != null) {
+                                                    org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast(err);
+                                                } else {
+                                                    org.telegram.messenger.blocker.ClearGramBlocker.showBlockedToast("Verified safe by AuraGram AI! 24-hour trust cooldown started.");
+                                                }
                                             }
                                         });
                                     })

@@ -40,7 +40,12 @@ Click any section below to explore what AuraGram includes out of the box:
 <details open>
 <summary><b>🛡️ 1. Family-Safe & Kid-Friendly AI Shield (Always-On Core)</b></summary>
 
-- **Zero-Waste AI Trust Audit (1 Call per Group):** Instead of burning API quotas scanning thousands of individual photos while you scroll, AuraGram pauses media in unverified public groups by default (**0 API calls**). When you tap **Trust Group (24h)**, Gemini AI verifies the **latest 10 messages** in **one single request**. If safe, a tamper-proof **24-hour Telegram server-clock cooldown** starts before full media unlocks. If unsafe, access is denied immediately.
+- **Zero-Waste AI Trust Audit + Offline STEM Education Fallback:** Instead of burning API quotas scanning thousands of individual photos while you scroll, AuraGram pauses media in unverified public groups by default (**0 API calls**). When you tap **Trust Group (24h)**, Gemini AI verifies the **latest 10 messages** in **one single request**:
+  - **AI Verified Safe** → Starts a tamper-proof **24-hour Telegram server-clock cooldown** before full media unlocks.
+  - **AI Unavailable (Offline / Rate-Limited)** → Checks an offline dictionary of **35,000+ Combined Maths, Physics, ICT, and Revision 2026/2027 educational keywords**:
+    - Study / Revision group match → **Auto-approved immediately** (so students never lose access to class diagrams or past papers).
+    - Other clean groups → Starts a **48-hour server-clock cooldown** so you still unlock full images within 48 hours.
+  - **Unsafe / Restricted** → Permanently denied.
 - **Pre-Join Community Verification:** Before opening or joining a public channel/group (`t.me/username`) or invite link (`t.me/+...`), AuraGram AI reviews the community's metadata and latest messages in 1 check to keep unsafe communities out.
 - **1-on-1 DMs & Group Avatars Stay Normal:** Direct personal chats with friends and family are never sent to AI and work normally, and standard group profile photos display cleanly.
 - **Locked Safe Content Filter & Protected Discovery:** Global discovery search, Stories, Similar Channels, inline media bots, and the in-app browser stay cleanly out of the way.
